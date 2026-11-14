@@ -1,0 +1,62 @@
+# Plateforme MLOps locale : MLflow + API + Prometheus + Grafana
+#   cp .env.example .env && docker compose up -d --build
+# Interfaces : MLflow http://localhost:5000 | API http://localhost:8000/docs
+#              Prometheus http://localhost:9090 | Grafana http://localhost:3000
+services:
+  mlflow:
+    build: ./docker/mlflow
+    command: >
+      mlflow server
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artefacts
+      --serve-artifacts
+      --host 0.0.0.0 --port 5000
+      --allowed-hosts "mlflow:5000,localhost:*,127.0.0.1:*"
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow-data:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      retries: 12
+
+  api:
+    build: .
+    environment:
+      MODEL_URI: ${MODEL_URI:-}                 # ex. models:/modele-rendement@champion
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MODEL_PATH: /app/models/model.joblib      # utilisé si MODEL_URI est vide
+      PREDICTION_LOG: /app/logs/predictions.jsonl
+      DECISION_THRESHOLD: ${DECISION_THRESHOLD:-0.5}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./models:/app/models:ro
+      - ./logs:/app/logs
+    depends_on:
+      mlflow:
+        condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+    ports:
+      - "9090:9090"
+    depends_on: [api]
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?définir GRAFANA_ADMIN_PASSWORD dans .env}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on: [prometheus]
+
+volumes:
+  mlflow-data:

@@ -1,0 +1,53 @@
+# Paramètres du projet (versionnés avec Git, suivis par DVC : `dvc params diff`)
+data:
+  raw_path: data/raw/parcelles.csv
+  processed_dir: data/processed
+  target: rendement_faible          # 1 = parcelle en difficulté
+  id_column: parcelle_id
+  # colonnes à NE JAMAIS donner au modèle (inconnues au moment de la prédiction)
+  drop_columns: [campagne, rendement_kg_ha]
+  test_size: 0.2
+  random_state: 42
+
+features:
+  numeric:
+    - superficie_ha
+    - pluie_mm
+    - engrais_kg_ha
+    - retard_semis_jours
+    - nb_sarclages
+    - niveau_ravageurs
+    - ecart_pluie_pct            # feature calculée : écart à la pluie normale de la région
+  categorical:
+    - region
+    - culture
+    - type_sol
+    - irrigation
+    - semences_ameliorees
+    - conseil_agricole
+    - membre_cooperative
+
+train:
+  experiment_name: rendement-mali
+  registered_model_name: modele-rendement
+  model_output: models/model.joblib
+  # Un seul modèle : la forêt aléatoire (un "vote" de nombreux arbres de décision)
+  random_forest:
+    n_estimators: 200
+    max_depth: 8
+    min_samples_leaf: 5
+    class_weight: balanced
+    random_state: 42
+    n_jobs: -1
+
+evaluate:
+  decision_threshold: 0.5
+  quality_gate:          # le modèle est refusé en dessous de ces seuils
+    roc_auc: 0.80
+    recall: 0.70
+    f1: 0.65
+
+monitoring:
+  psi_threshold: 0.2           # PSI > 0.2 => la variable a changé de façon importante
+  drift_share_threshold: 0.25  # >= 25 % des variables changées => alerte dérive
+  min_recall: 0.65             # si les vraies récoltes montrent un rappel < 0.65 => réentraîner

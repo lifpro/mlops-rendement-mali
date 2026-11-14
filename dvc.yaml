@@ -1,0 +1,41 @@
+# Pipeline reproductible :  dvc repro   |   dvc dag   |   dvc metrics show
+stages:
+  prepare:
+    cmd: python -m src.data.preprocess
+    deps:
+      - data/raw/parcelles.csv
+      - src/data
+    params:
+      - data
+    outs:
+      - data/processed
+    metrics:
+      - reports/data_quality.json:
+          cache: false
+
+  train:
+    cmd: python -m src.training.train
+    deps:
+      - data/processed/train.csv
+      - src/features
+      - src/training
+    params:
+      - features
+      - train
+    outs:
+      - models/model.joblib
+    metrics:
+      - reports/train_metrics.json:
+          cache: false
+
+  evaluate:
+    cmd: python -m src.evaluation.evaluate
+    deps:
+      - models/model.joblib
+      - data/processed/test.csv
+      - src/evaluation
+    params:
+      - evaluate
+    metrics:
+      - reports/evaluation.json:
+          cache: false
