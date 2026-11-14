@@ -16,20 +16,21 @@ EPS = 1e-6
 
 
 def psi_numeric(reference: pd.Series, current: pd.Series, bins: int = 10) -> float:
-    """Population Stability Index sur des quantiles de la référence.
-
-    PSI = Σ (p_cur - p_ref) * ln(p_cur / p_ref)
-    Lecture usuelle : < 0.1 stable ; 0.1–0.2 modérée ; > 0.2 dérive significative.
-    """
-    ref, cur = reference.dropna().astype(float), current.dropna().astype(float)
-    edges = np.unique(np.quantile(ref, np.linspace(0, 1, bins + 1)))
-    if len(edges) < 3:  # variable quasi constante
-        edges = np.array([ref.min() - EPS, ref.median(), ref.max() + EPS])
+    """Population Stability Index : < 0.1 stable ; 0.1–0.2 à surveiller ; > 0.2 changement important."""
+    reference = reference.dropna().astype(float)
+    current = current.dropna().astype(float)
+    # 10 tranches = déciles de la référence
+    q = np.linspace(0, 1, bins + 1)
+    edges = np.unique(np.quantile(reference, q))
+    if len(edges) < 3:                     # variable presque constante
+        edges = np.array([reference.min() - EPS, reference.median(), reference.max() + EPS])
     edges[0], edges[-1] = -np.inf, np.inf
-    p_ref = np.histogram(ref, edges)[0] / max(len(ref), 1)
-    p_cur = np.histogram(cur, edges)[0] / max(len(cur), 1)
-    p_ref, p_cur = np.clip(p_ref, EPS, None), np.clip(p_cur, EPS, None)
-    return float(np.sum((p_cur - p_ref) * np.log(p_cur / p_ref)))
+    n_ref = np.histogram(reference, edges)[0]
+    n_cur = np.histogram(current, edges)[0]
+    p_ref = np.clip(n_ref / max(len(reference), 1), EPS, None)
+    p_cur = np.clip(n_cur / max(len(current), 1), EPS, None)
+    ecart = (p_cur - p_ref) * np.log(p_cur / p_ref)
+    return float(ecart.sum())
 
 
 def psi_categorical(reference: pd.Series, current: pd.Series) -> float:

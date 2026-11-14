@@ -133,7 +133,7 @@ Campagne sèche : 4 variables sur 14 changent (pluie, écart à la normale, reta
 ## 9. Tests
 
 ```bash
-pytest -q          # 22 tests (les 4 tests de l'API demandent FastAPI installé)
+pytest -q          # 25 tests (les 4 tests de l'API demandent FastAPI installé)
 ```
 
 ## 10. Arborescence

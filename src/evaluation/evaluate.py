@@ -36,6 +36,8 @@ def evaluate(params: dict | None = None) -> dict:
     ConfusionMatrixDisplay.from_predictions(
         y_test, (proba >= threshold).astype(int), display_labels=["rendement correct", "rendement faible"],
         cmap="Greens", colorbar=False)
+    plt.xlabel("Prédiction du modèle")
+    plt.ylabel("Réalité")
     plt.title("Matrice de confusion – parcelles de test")
     plt.savefig(fig_dir / "matrice_confusion.png", dpi=150, bbox_inches="tight")
     plt.close()
