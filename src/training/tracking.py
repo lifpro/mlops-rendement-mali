@@ -67,12 +67,15 @@ def log_model(model, X_example, registered_model_name: str | None = None):
         return None
     y_example = model.predict_proba(X_example)[:, 1]
     signature = infer_signature(X_example, y_example)
+    # skops (format par défaut de MLflow 3) refuse le pipeline : il contient
+    # notre fonction de features et les arbres sklearn. cloudpickle les enregistre.
     return mlflow.sklearn.log_model(
         sk_model=model,
         name="model",
         signature=signature,
         input_example=X_example.head(3),
         registered_model_name=registered_model_name,
+        serialization_format="cloudpickle",
     )
 
 

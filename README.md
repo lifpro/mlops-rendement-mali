@@ -71,8 +71,8 @@ dvc repro          # prepare -> train -> evaluate
 ## 4. Entraînement et suivi
 
 ```bash
-make mlflow        # terminal 2 : http://localhost:5000  (ou docker compose up -d mlflow)
-export MLFLOW_TRACKING_URI=http://localhost:5000
+make mlflow        # terminal 2 : http://127.0.0.1:5050  (ou docker compose up -d mlflow)
+export MLFLOW_TRACKING_URI=http://127.0.0.1:5050
 make all           # prepare + train + evaluate
 make promote       # @challenger -> @champion
 ```

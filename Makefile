@@ -1,12 +1,13 @@
 .PHONY: help setup data prepare train evaluate all promote api test lint mlflow up down monitor clean
 
-PY ?= python
+VENV := .venv
+PY ?= $(VENV)/bin/python
 
 help:          ## Affiche cette aide
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
 setup:         ## Crée l'environnement virtuel et installe les dépendances
-	$(PY) -m venv .venv && . .venv/bin/activate && pip install -U pip && pip install -r requirements-dev.txt
+	python3 -m venv $(VENV) && $(VENV)/bin/pip install -U pip && $(VENV)/bin/pip install -r requirements-dev.txt
 
 data:          ## Génère la campagne de référence et deux nouvelles campagnes
 	$(PY) scripts/generate_data.py
@@ -28,16 +29,16 @@ promote:       ## @challenger -> @champion dans le registre MLflow
 	$(PY) -m src.registry.promote
 
 api:           ## Lance l'API en local
-	uvicorn api.main:app --reload --port 8000
+	$(VENV)/bin/uvicorn api.main:app --reload --port 8000
 
 test:          ## Tests automatisés
-	pytest -q
+	$(VENV)/bin/pytest -q
 
 lint:          ## Analyse du code
-	ruff check .
+	$(VENV)/bin/ruff check .
 
 mlflow:        ## Serveur MLflow local (sans Docker)
-	mlflow server --backend-store-uri sqlite:///mlflow.db --port 5000
+	$(VENV)/bin/mlflow server --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5050
 
 up:            ## Démarre la plateforme Docker Compose
 	docker compose up -d --build

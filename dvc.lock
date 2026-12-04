@@ -1,0 +1,36 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m src.data.preprocess
+    deps:
+    - path: data/raw/parcelles.csv
+      hash: md5
+      md5: b94b2c6e5a3089a4e8f9589eec8de5a0
+      size: 544070
+    - path: src/data
+      hash: md5
+      md5: 8ef38d35d3a4872b22c62355567f0204.dir
+      size: 17515
+      nfiles: 8
+    params:
+      params.yaml:
+        data:
+          raw_path: data/raw/parcelles.csv
+          processed_dir: data/processed
+          target: rendement_faible
+          id_column: parcelle_id
+          drop_columns:
+          - campagne
+          - rendement_kg_ha
+          test_size: 0.2
+          random_state: 42
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 69e3c234dc37369d9f3143e0fe4b6ae1.dir
+      size: 542088
+      nfiles: 2
+    - path: reports/data_quality.json
+      hash: md5
+      md5: a08939579d78759746b757a13a49b06f
+      size: 250
