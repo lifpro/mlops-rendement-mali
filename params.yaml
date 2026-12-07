@@ -33,12 +33,12 @@ train:
   model_output: models/model.joblib
   # Un seul modèle : la forêt aléatoire (un "vote" de nombreux arbres de décision)
   random_forest:
-    n_estimators: 200
-    max_depth: 8
-    min_samples_leaf: 5
-    class_weight: balanced
-    random_state: 42
-    n_jobs: -1
+    n_estimators: 200          # nombre d'arbres dans la forêt (plus = plus stable, mais plus lent)
+    max_depth: 8               # profondeur max de chaque arbre (limite le sur-apprentissage)
+    min_samples_leaf: 5        # min. de parcelles par feuille (évite les règles sur trop peu de cas)
+    class_weight: balanced     # compense le déséquilibre : les parcelles en difficulté pèsent plus
+    random_state: 42           # graine aléatoire : mêmes résultats à chaque entraînement
+    n_jobs: -1                 # utilise tous les cœurs du processeur
 
 evaluate:
   decision_threshold: 0.5
