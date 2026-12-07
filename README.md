@@ -18,7 +18,7 @@ fiches parcelles ─► validation ─► nettoyage ─► entraînement (MLflow
 |---|---|
 | Python | 3.12 recommandé (3.11 à 3.13) |
 | Git | ≥ 2.40 |
-| Docker Desktop | ≥ 4.30 (Compose v2) – à partir de la séance 5 |
+| Docker Desktop | ≥ 4.30 (Compose v2) – à partir de la séance 5 (voir section 6) |
 | make | optionnel (sinon copier les commandes du `Makefile`) |
 
 Windows : utiliser WSL2 (Ubuntu).
@@ -107,13 +107,102 @@ Réponse attendue : `probabilite_rendement_faible` ≈ 0,98, `niveau_risque` = `
 | `POST /predict/batch` | jusqu'à 1 000 parcelles |
 | `GET /metrics/` | métriques Prometheus |
 
-## 6. Docker et plateforme
+## 6. Lancer les services
+
+La plateforme compte **4 services**. MLflow est publié sur le port **5050** de votre poste : sur macOS, le port 5000 est pris par le Récepteur AirPlay. À l'intérieur du réseau Docker, l'API le joint toujours sur `mlflow:5000`.
+
+| Service | Rôle | Adresse | Identifiants |
+|---|---|---|---|
+| `mlflow` | suivi des essais + registre des modèles | http://127.0.0.1:5050 | – |
+| `api` | API de prédiction FastAPI | http://localhost:8000/docs | – |
+| `prometheus` | collecte des métriques de l'API | http://localhost:9090 | – |
+| `grafana` | tableaux de bord | http://localhost:3000 | `.env` : `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` |
+
+**Avant le premier lancement** (une seule fois) :
+
+```bash
+cp .env.example .env     # puis changer GRAFANA_ADMIN_PASSWORD
+make data                # crée data/raw/parcelles.csv
+make all                 # crée models/model.joblib (utilisé par l'API)
+```
+
+> Sans fichier `.env` (ou sans `GRAFANA_ADMIN_PASSWORD`), **toutes** les commandes `docker compose` s'arrêtent avec une erreur, même pour un seul service.
+
+### 6.1 Tous les services en une commande
+
+```bash
+docker compose up -d --build     # ou : make up
+docker compose ps                # état : running / healthy
+python scripts/smoke_test_api.py --url http://localhost:8000
+```
+
+Ordre de démarrage automatique : `mlflow` (attend d'être *healthy*) → `api` → `prometheus` → `grafana`.
+
+### 6.2 Les services un par un (Docker Compose)
+
+Lancer dans cet ordre, en vérifiant chaque service avant de passer au suivant :
+
+```bash
+# 1. MLflow
+docker compose up -d --build mlflow
+curl http://127.0.0.1:5050/health                 # réponse : OK
+
+# 2. API (attend que MLflow soit healthy)
+docker compose up -d --build api
+curl http://localhost:8000/health                 # modèle chargé ?
+
+# 3. Prometheus
+docker compose up -d prometheus
+#    http://localhost:9090/targets  -> la cible api-rendement doit être UP
+
+# 4. Grafana
+docker compose up -d grafana
+#    http://localhost:3000 -> tableau de bord « API Rendement Mali – supervision »
+```
+
+> `docker compose up -d grafana` démarre aussi les services dont il dépend (`prometheus`, `api`, `mlflow`). Pour lancer **uniquement** le service demandé : ajouter `--no-deps`, par exemple `docker compose up -d --no-deps api`.
+
+Commandes utiles pour un service (remplacer `api` par `mlflow`, `prometheus` ou `grafana`) :
+
+```bash
+docker compose logs -f api              # suivre les journaux (Ctrl+C pour quitter)
+docker compose restart api              # redémarrer
+docker compose up -d --build api        # reconstruire après une modification du code
+docker compose stop api                 # arrêter sans supprimer
+docker compose start api                # relancer un service arrêté
+docker compose exec api sh              # ouvrir un terminal dans le conteneur
+```
+
+Tout arrêter :
+
+```bash
+docker compose down        # ou : make down   (les essais MLflow sont conservés)
+docker compose down -v     # supprime AUSSI le volume MLflow (tous les essais sont perdus)
+```
+
+### 6.3 Sans Docker (séances 3 et 4)
+
+Chaque commande dans **son propre terminal**, depuis la racine du dépôt (le `Makefile` utilise directement `.venv/`, créé par `make setup`) :
+
+```bash
+# Terminal 1 : MLflow
+make mlflow                     # = mlflow server --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5050
+
+# Terminal 2 : entraînement suivi dans MLflow
+export MLFLOW_TRACKING_URI=http://127.0.0.1:5050
+make all && make promote
+
+# Terminal 3 : API
+make api                        # = uvicorn api.main:app --reload --port 8000
+```
+
+Prometheus et Grafana ne sont utilisés qu'avec Docker Compose : leur configuration vise le service `api` du réseau Docker (`api:8000`), pas une API lancée hors Docker.
+
+### 6.4 Image de l'API seule (sans Compose)
 
 ```bash
 docker build -t api-rendement .
 docker run --rm -p 8000:8000 -v "$(pwd)/models:/app/models:ro" api-rendement
-docker compose up -d --build       # MLflow, API, Prometheus, Grafana
-python scripts/smoke_test_api.py --url http://localhost:8000
 ```
 
 ## 7. CI/CD
@@ -161,7 +250,7 @@ Choix de simplicité : un seul modèle, MLflow avec SQLite (pas de base PostgreS
 | MLflow : erreur 403 « Invalid Host header » | ajouter l'hôte à `--allowed-hosts` (MLflow ≥ 3.5) |
 | L'API répond 503 | aucun modèle : `make train`, ou vider `MODEL_URI` |
 | Réponse 422 | une valeur ne respecte pas le contrat : lire le champ `detail` |
-| Port 5000 occupé (macOS) | désactiver AirPlay ou utiliser `5001:5000` |
+| Port 5000 occupé (macOS, AirPlay) | MLflow est publié sur 5050 : utiliser http://127.0.0.1:5050 |
 | `InconsistentVersionWarning` | même version de scikit-learn partout (1.9.1) |
 | Grafana vide | envoyer du trafic, attendre 15–30 s |
 
