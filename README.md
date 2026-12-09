@@ -109,7 +109,7 @@ Réponse attendue : `probabilite_rendement_faible` ≈ 0,98, `niveau_risque` = `
 
 ## 6. Lancer les services
 
-La plateforme compte **4 services**. MLflow est publié sur le port **5050** de votre poste : sur macOS, le port 5000 est pris par le Récepteur AirPlay. À l'intérieur du réseau Docker, l'API le joint toujours sur `mlflow:5000`.
+La plateforme compte **5 services**. MLflow est publié sur le port **5050** de votre poste : sur macOS, le port 5000 est pris par le Récepteur AirPlay. À l'intérieur du réseau Docker, l'API le joint toujours sur `mlflow:5000`.
 
 | Service | Rôle | Adresse | Identifiants |
 |---|---|---|---|
@@ -117,6 +117,7 @@ La plateforme compte **4 services**. MLflow est publié sur le port **5050** de 
 | `api` | API de prédiction FastAPI | http://localhost:8000/docs | – |
 | `prometheus` | collecte des métriques de l'API | http://localhost:9090 | – |
 | `grafana` | tableaux de bord | http://localhost:3000 | `.env` : `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` |
+| `frontend` | interface web : une parcelle (formulaire) ou un lot (CSV) | http://localhost:3001 | – |
 
 **Avant le premier lancement** (une seule fois) :
 
@@ -136,7 +137,9 @@ docker compose ps                # état : running / healthy
 python scripts/smoke_test_api.py --url http://localhost:8000
 ```
 
-Ordre de démarrage automatique : `mlflow` (attend d'être *healthy*) → `api` → `prometheus` → `grafana`.
+Ordre de démarrage automatique : `mlflow` (attend d'être *healthy*) → `api` → `prometheus` → `grafana`, et `frontend` dès que `api` est lancée.
+
+Le premier `--build` du frontend télécharge les paquets npm (accès Internet nécessaire, quelques minutes).
 
 ### 6.2 Les services un par un (Docker Compose)
 
@@ -158,11 +161,15 @@ docker compose up -d prometheus
 # 4. Grafana
 docker compose up -d grafana
 #    http://localhost:3000 -> tableau de bord « API Rendement Mali – supervision »
+
+# 5. Interface web (installation npm + build + démarrage dans l'image)
+docker compose up -d --build frontend
+#    http://localhost:3001 -> pastille verte « API prête »
 ```
 
 > `docker compose up -d grafana` démarre aussi les services dont il dépend (`prometheus`, `api`, `mlflow`). Pour lancer **uniquement** le service demandé : ajouter `--no-deps`, par exemple `docker compose up -d --no-deps api`.
 
-Commandes utiles pour un service (remplacer `api` par `mlflow`, `prometheus` ou `grafana`) :
+Commandes utiles pour un service (remplacer `api` par `mlflow`, `prometheus`, `grafana` ou `frontend`) :
 
 ```bash
 docker compose logs -f api              # suivre les journaux (Ctrl+C pour quitter)
@@ -205,6 +212,22 @@ docker build -t api-rendement .
 docker run --rm -p 8000:8000 -v "$(pwd)/models:/app/models:ro" api-rendement
 ```
 
+### 6.5 Interface web (sans Postman)
+
+Un petit frontend Next.js appelle l'API par formulaire (une parcelle) ou par fichier CSV (un lot) : http://localhost:3001.
+
+```bash
+# Avec Docker (installation et build faits dans l'image)
+docker compose up -d --build frontend
+
+# Sans Docker, pour modifier le code (rechargement automatique)
+cd frontend && npm install && npm run dev      # API lancée sur le port 8000
+```
+
+Ne pas lancer les deux en même temps : ils utilisent tous les deux le port 3001.
+
+Détails : `frontend/README.md`.
+
 ## 7. CI/CD
 
 `.github/workflows/ci.yml` : ruff + pytest → données + entraînement + **quality gate** → construction de l'image (publiée sur GHCR seulement sur `main`).
@@ -237,6 +260,7 @@ src/registry/   promotion @challenger -> @champion
 src/monitoring/ dérive (PSI), job de surveillance
 tests/          pytest
 docker/ monitoring/ k8s/ .github/workflows/
+frontend/       interface web Next.js (formulaire + lot CSV)
 ```
 
 Choix de simplicité : un seul modèle, MLflow avec SQLite (pas de base PostgreSQL), pas d'orchestrateur (Prefect/Airflow présentés en cours), pas d'Evidently (contrôle de dérive « maison » lisible), Kubernetes en simple exemple (`k8s/`).

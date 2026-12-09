@@ -1,0 +1,16 @@
+parcelle_id,campagne,region,culture,type_sol,superficie_ha,pluie_mm,irrigation,semences_ameliorees,engrais_kg_ha,retard_semis_jours,nb_sarclages,niveau_ravageurs,conseil_agricole,membre_cooperative,rendement_kg_ha,rendement_faible
+P-SIK-1100000,2025,Sikasso,mais,argileux,1.82,936.0,non,oui,56.0,13.0,2,0,oui,non,2623.0,0
+P-KLK-1100001,2025,Koulikoro,sorgho,sableux,6.3,806.0,non,oui,104.0,18.0,3,2,non,oui,890.0,1
+P-KAY-1100002,2025,kayes,sorgho,limoneux,3.69,763.0,non,non,136.0,5.0,2,1,non,oui,1467.0,0
+P-SIK-1100003,2025,sikasso,mais,argileux,0.91,1370.0,non,non,85.0,7.0,2,1,oui,oui,2985.0,0
+P-SIK-1100004,2025,Sikasso,mil,sableux,1.35,927.0,non,oui,5.0,10.0,0,0,non,non,588.0,1
+P-MOP-1100005,2025,mopti,riz,argileux,3.46,507.0,non,non,217.0,19.0,1,0,non,oui,5739.0,0
+P-KAY-0700000,2026,Kayes,sorgho,sableux,4.64,376.0,non,oui,71.0,7.0,1,0,oui,oui,762.0,1
+P-MOP-0700001,2026,Mopti,mil,argileux,2.12,368.0,non,non,125.0,20.0,3,1,non,oui,1135.0,0
+P-SEG-0700002,2026,Segou,mil,limoneux,2.48,525.0,non,oui,0.0,15.0,1,1,oui,non,563.0,1
+P-SIK-0700003,2026,Sikasso,sorgho,argileux,1.29,1136.0,non,oui,17.0,12.0,3,3,non,non,660.0,1
+P-KLK-0700004,2026,KOULIKORO,mil,sableux,8.62,835.0,non,oui,61.0,21.0,0,1,non,non,788.0,1
+P-SEG-0700005,2026,Ségou,riz,argileux,2.21,506.0,oui,non,169.0,7.0,3,3,non,oui,3318.0,1
+P-SIK-0700006,2026,Sikasso,coton,sableux,1.98,790.0,non,non,174.0,12.0,2,1,non,oui,899.0,1
+P-SEG-0700007,2026,Ségou,riz,limoneux,4.16,408.0,oui,non,180.0,29.0,2,3,oui,non,2714.0,1
+P-ERREUR-0001,2025,Tombouctou,mais,argileux,1.82,936.0,non,oui,56.0,13.0,2,5,oui,non,2623.0,0
